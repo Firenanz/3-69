@@ -952,7 +952,7 @@ const LBL='หากจัดเก็บตามประกาศอัตร
 const PIE_COLORS=['#3FC0EC','#1F7FBF','#36D39B','#E9B949','#F2789F','#9D8CFF','#5BD1E6','#1FAE86','#C77DFF','#FF9F5A','#6E92C4','#2EC4B6','#F4A261','#A0AEC8'];
 
 let RECORDS=[], SEEN=new Set(), LOADED_FILES=[], ACC={};
-let FROM=null, TO=null, MIND=null, MAXD=null, accActual=null, pieDimId='port_w';
+let FROM=null, TO=null, MIND=null, MAXD=null, MODE_Y=null, MODE_M=null, accActual=null, pieDimId='port_w';
 
 const $=s=>document.querySelector(s);
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -1006,12 +1006,26 @@ async function handleFiles(files){
   }catch(err){alert('อ่านไฟล์ '+f.name+' ไม่ได้: '+err.message);}}
   if(RECORDS.length){computeBounds();initFilter();$('#loader').classList.add('hidden');$('#dash').classList.remove('hidden');$('#btnReport').disabled=false;render();}
 }
-function computeBounds(){let mn=null,mx=null;for(const r of RECORDS){const k=ymd(r.d);if(mn==null||k<mn){mn=k;MIND=r.d;}if(mx==null||k>mx){mx=k;MAXD=r.d;}}}
+function computeBounds(){
+  let mn=null,mx=null; const ymCount={};
+  for(const r of RECORDS){
+    const k=ymd(r.d);
+    if(mn==null||k<mn){mn=k;MIND=r.d;}
+    if(mx==null||k>mx){mx=k;MAXD=r.d;}
+    const ymk=r.d.y*100+r.d.m; ymCount[ymk]=(ymCount[ymk]||0)+1;
+  }
+  // เดือนล่าสุดสำหรับ "ค่าเริ่มต้นที่แสดง" ใช้เดือนที่มีจำนวนแถวมากที่สุด (mode)
+  // ไม่ใช้ MAXD ตรงๆ เพราะบางเดือนมีแถวปลายเดือนหลุดไปบันทึกวันที่ 1 ของเดือนถัดไปเล็กน้อย
+  // (เช่น เดือน ส.ค. 2569 มี 39/13,425 แถวบันทึกเป็น 1 ก.ย.) ทำให้ MAXD เพี้ยนไปเป็นวันเดียวของเดือนถัดไป
+  let bestYm=null,bestCnt=-1;
+  for(const k in ymCount){ if(ymCount[k]>bestCnt){bestCnt=ymCount[k];bestYm=+k;} }
+  MODE_Y=Math.floor(bestYm/100); MODE_M=bestYm%100;
+}
 
 function initFilter(){
   FROM={...MIND}; TO={...MAXD};
-  (function(){ // ล็อกค่าเริ่มต้นเป็นเดือนล่าสุดที่มีข้อมูลเสมอ (อัตโนมัติตาม MAXD ไม่ต้องแก้มือทุกเดือน)
-    var y=MAXD.y, m=MAXD.m;
+  (function(){ // ล็อกค่าเริ่มต้นเป็นเดือนล่าสุดที่มีข้อมูลเสมอ (อัตโนมัติตามเดือนที่มีข้อมูลมากที่สุด ไม่ต้องแก้มือทุกเดือน)
+    var y=MODE_Y, m=MODE_M;
     var start={y:y,m:m,d:1}, end={y:y,m:m,d:daysInMonth(y,m)};
     if(ymd(start)>=ymd(MIND)){ FROM=start; TO=(ymd(end)<=ymd(MAXD)?end:{...MAXD}); }
   })();
