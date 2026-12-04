@@ -1678,7 +1678,7 @@ window.addEventListener('afterprint',()=>{_repBuilt=false;});
     // กัน CDN/browser cache ค้างข้อมูลเก่าหลัง push เดือนใหม่ (พบจริง พ.ย. 2569 — CDN ของ
     // GitHub Pages ยังส่งไฟล์เก่าแม้ hard refresh/incognito/คนละเครือข่าย) — เปลี่ยนเลขนี้
     // (หรือจะใช้ timestamp ตอน build ก็ได้) ทุกครั้งที่ push ข้อมูลเดือนใหม่
-    const DATA_V='2569-8b';
+    const DATA_V=window.DATA_V='2569-8b';
     const manifest = await fetch('data/manifest.json?v='+DATA_V).then(r=>r.json());
     const lookup = await fetch('data/lookup.json?v='+DATA_V).then(r=>r.json());
     const monthsData = await Promise.all(manifest.months.map(m=>fetch('data/rows-'+m+'.json?v='+DATA_V).then(r=>r.json())));
@@ -1714,7 +1714,7 @@ window.addEventListener('afterprint',()=>{_repBuilt=false;});
   function panelHTML(m){
     var parts=[];
     for(var n=1;n<=m.slides;n++){
-      var src='summary/'+m.key+'-slide'+n+'.jpg?v='+DATA_V;
+      var src='summary/'+m.key+'-slide'+n+'.jpg?v='+(window.DATA_V||'');
       parts.push('<a href="'+src+'" target="_blank"><img src="'+src+'" style="width:100%;border:1px solid #E3E7ED;border-radius:10px;display:block;cursor:zoom-in;margin-bottom:18px"/></a>');
     }
     return '<div class="msPanel" data-key="'+m.key+'" style="display:none">'+parts.join('')+'</div>';
